@@ -4,10 +4,6 @@ const storesConfig = Object.freeze({
             name: 'todos',
             keyPath: 'created'
         },
-        {
-            name: 'primitives',
-            keyPath: null
-        }
     ],
     version: 1
 });
