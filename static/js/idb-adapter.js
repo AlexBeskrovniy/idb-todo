@@ -42,7 +42,7 @@ class IndexedDBAdapter {
 
             connectDB.onerror = (e) => {
                 console.error(e.target.error)
-                reject(err);
+                reject(e.target.error);
             }
         });
     }
