@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About — Let's do it</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app">
+        <header class="header">
+            <nav class="about-nav" aria-label="Primary navigation">
+                <a class="nav-link" href="./">&larr; Back to TODOs</a>
+            </nav>
+        </header>
+        <main class="main">
+            <h1>About Let's do it!</h1>
+            <p class="todos-info">Local-first, private, and ready to use right away.</p>
+
+            <div class="about-content">
+                <article class="about-card" lang="en">
+                    <div class="about-card-header">
+                        <h2>About Let's do it!</h2>
+                        <span class="lang-badge">EN</span>
+                    </div>
+                    <p>
+                        <strong>Let's do it!</strong> is a fast, distraction-free TODO list designed to help you
+                        capture and organize your daily tasks right away&mdash;with zero setup.
+                    </p>
+
+                    <h3>No Account Required</h3>
+                    <p>
+                        You don't need to sign up, log in, or share an email address. Just open the app and
+                        start adding tasks immediately.
+                    </p>
+
+                    <h3>Stored Locally in Your Browser</h3>
+                    <p>
+                        All of your tasks are saved directly inside this browser using your device's built-in
+                        local storage (<strong>IndexedDB</strong>). Nothing is uploaded to external servers, so
+                        your list stays private and works even when you're offline.
+                    </p>
+
+                    <h3>Good to Know</h3>
+                    <ul>
+                        <li>
+                            <strong>No cross-device or cross-browser sync:</strong> Because your data lives
+                            exclusively in this specific browser, tasks added here will not appear in another
+                            browser (for example, switching from Chrome to Firefox) or on another device (such as
+                            your phone or another computer).
+                        </li>
+                        <li>
+                            <strong>Private / Incognito mode &amp; clearing browser data:</strong> Clearing your
+                            browser's site data or using Private/Incognito mode may permanently remove your saved
+                            tasks.
+                        </li>
+                    </ul>
+                </article>
+
+                <article class="about-card" lang="ru">
+                    <div class="about-card-header">
+                        <h2>О приложении Let's do it!</h2>
+                        <span class="lang-badge">RU</span>
+                    </div>
+                    <p>
+                        <strong>Let's do it!</strong> &mdash; это быстрый и минималистичный список задач,
+                        который помогает сразу фиксировать и организовывать повседневные дела без лишних
+                        настроек.
+                    </p>
+
+                    <h3>Регистрация не требуется</h3>
+                    <p>
+                        Вам не нужно создавать аккаунт, входить в систему или указывать электронную почту.
+                        Просто откройте приложение и сразу начните добавлять задачи.
+                    </p>
+
+                    <h3>Данные хранятся локально в вашем браузере</h3>
+                    <p>
+                        Все ваши задачи сохраняются прямо в этом браузере с помощью встроенного локального
+                        хранилища (<strong>IndexedDB</strong>). Данные не отправляются на внешние серверы,
+                        поэтому ваш список остаётся приватным и работает даже без интернета.
+                    </p>
+
+                    <h3>Важно знать</h3>
+                    <ul>
+                        <li>
+                            <strong>Нет синхронизации между браузерами и устройствами:</strong> поскольку данные
+                            хранятся только в этом конкретном браузере, задачи, добавленные здесь, не появятся в
+                            другом браузере (например, при переходе из Chrome в Firefox) или на другом устройстве
+                            (телефоне или другом компьютере).
+                        </li>
+                        <li>
+                            <strong>Режим инкогнито и очистка данных браузера:</strong> очистка данных сайтов в
+                            настройках браузера или использование приватного режима (инкогнито) может
+                            безвозвратно удалить сохранённые задачи.
+                        </li>
+                    </ul>
+                </article>
+            </div>
+        </main>
+        <footer class="footer">
+            <div class="footer-copyright">
+                All rights reserved. <span id="date"></span>
+            </div>
+            <a class="footer-link" href="./">&larr; Back to TODOs</a>
+        </footer>
+    </div>
+    <script>
+        document.getElementById('date').textContent = String(new Date().getFullYear());
+    </script>
+</body>
+</html>
