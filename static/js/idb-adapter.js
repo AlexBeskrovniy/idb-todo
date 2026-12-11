@@ -47,11 +47,11 @@ class IndexedDBAdapter {
         });
     }
 
-    _promisifiedQuery(queryName, storeName, args) {
+    _promisifiedQuery(queryName, storeName, args, mode = 'readwrite') {
         const queryArgs = args || [];
 
         return new Promise((resolve, reject) => {
-            const store = this._getStore(storeName);
+            const store = this._getStore(storeName, mode);
             const request = store[queryName](...queryArgs);
 
             request.addEventListener('success', (e) => resolve(e.target.result));
@@ -70,20 +70,22 @@ class IndexedDBAdapter {
     }
 
    get(storeName, key) {
-        return this._promisifiedQuery('get', storeName, [key]);
+        return this._promisifiedQuery('get', storeName, [key], 'readonly');
     }
 
     getAll(storeName) {
-        return this._promisifiedQuery('getAll', storeName);
+        return this._promisifiedQuery('getAll', storeName, [], 'readonly');
     }
 
     add(storeName, data, key = undefined){
-        return this._promisifiedQuery('add', storeName, [data, key]);
+        const args = key !== undefined ? [data, key] : [data];
+        return this._promisifiedQuery('add', storeName, args);
     }
 
     // 'put' method of the indexed DB store creates a new item or updates existed
     set(storeName, data, key) {
-        return this._promisifiedQuery('put', storeName, [data, key]);
+        const args = key !== undefined ? [data, key] : [data];
+        return this._promisifiedQuery('put', storeName, args);
     }
 
     delete(storeName, key) {
@@ -95,43 +97,36 @@ class IndexedDBAdapter {
     }
 
     count(storeName) {
-        return this._promisifiedQuery('count', storeName);
+        return this._promisifiedQuery('count', storeName, [], 'readonly');
     }
 
-    async update(storeName, data, key) {
-        const [item, store] = await this._getOneWithStore(storeName, key);
-
-        for (const [key, value] of Object.entries(data)) {
-            item[key] = value;
-        }
-
+    update(storeName, data, key) {
         return new Promise((resolve, reject) => {
-            const request = store.put(item);
+            const store = this._getStore(storeName, 'readwrite');
+            const getRequest = store.get(key);
 
-            request.onsuccess = () => {
-                resolve(request.result);
+            getRequest.onsuccess = () => {
+                const item = getRequest.result;
+                if (!item) {
+                    reject(new Error(`Item with key "${key}" not found in "${storeName}"`));
+                    return;
+                }
+
+                for (const [prop, value] of Object.entries(data)) {
+                    item[prop] = value;
+                }
+
+                const putRequest = store.put(item);
+                putRequest.onsuccess = () => resolve(putRequest.result);
+                putRequest.onerror = (e) => {
+                    console.error("Error", e.target.error);
+                    reject(e.target.error);
+                };
             };
 
-            request.onerror = (e) => {
+            getRequest.onerror = (e) => {
                 console.error("Error", e.target.error);
-                reject(e.target.error)
-            };
-        });
-    }
-
-    _getOneWithStore(storeName, key) {
-        return new Promise((resolve, reject) => {
-            const store = this._getStore(storeName);
-            const request = store.get(key);
-
-            request.onsuccess = () => {
-                console.log("Success", request.result);
-                resolve([request.result, store]);
-            };
-
-            request.onerror = (e) => {
-                console.log("Error", e.target.error);
-                reject(e.target.error)
+                reject(e.target.error);
             };
         });
     }
