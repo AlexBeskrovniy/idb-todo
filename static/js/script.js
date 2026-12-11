@@ -5,6 +5,9 @@ const STORE_NAME = 'todos';
 customElements.define('todo-list', class extends HTMLElement {
     constructor() {
         super();
+        this._onUpdate = this._renderContent.bind(this);
+        this._onSubmit = this._handleSubmit.bind(this);
+        this._onClear = this._handleClear.bind(this);
     }
 
     connectedCallback() {
@@ -19,10 +22,16 @@ customElements.define('todo-list', class extends HTMLElement {
         this._init();
     }
 
+    disconnectedCallback() {
+        this.removeEventListener('todos:update', this._onUpdate);
+        this.$form?.removeEventListener('submit', this._onSubmit);
+        this.$clearButton?.removeEventListener('click', this._onClear);
+    }
+
     async _init() {
-        this.addEventListener('todos:update', this._renderContent);
-        this.$form.addEventListener('submit', this._handleSubmit.bind(this));
-        this.$clearButton.addEventListener('click', this._handleClear.bind(this));
+        this.addEventListener('todos:update', this._onUpdate);
+        this.$form.addEventListener('submit', this._onSubmit);
+        this.$clearButton.addEventListener('click', this._onClear);
         await this._renderContent();
     }
 
@@ -32,7 +41,7 @@ customElements.define('todo-list', class extends HTMLElement {
             console.log(todos)
             if (todos.length > 0) {
                 const sortedTodos = todos.reverse().reduce((acc, cur) => {
-                    const date = new Date(cur.created).toLocaleDateString();
+                    const date = new Date(cur.created).toDateString();
                     if (!acc[date]) {
                         acc[date] = [cur]
                     } else {
@@ -45,10 +54,10 @@ customElements.define('todo-list', class extends HTMLElement {
     
                 for (const [date, todos] of Object.entries(sortedTodos)) {
                     const groupNode = this.$groupTemplate.content.cloneNode(true);
-                    groupNode.querySelector('[data-date]').textContent = new Date(date).toDateString();
-                    todos.map(todo => {
+                    groupNode.querySelector('[data-date]').textContent = date;
+                    todos.forEach(todo => {
                         const todoNode = this.$cardTemplate.content.cloneNode(true);
-                        todoNode.querySelector('[data-todo]').setAttribute('id', todo.created);
+                        todoNode.querySelector('[data-todo]').setAttribute('data-id', todo.created);
                         todo.done && todoNode.querySelector('[data-todo]').setAttribute('completed', '');
                         todoNode.querySelector('[data-title]').textContent = todo.todo;
     
@@ -60,14 +69,18 @@ customElements.define('todo-list', class extends HTMLElement {
     
                 this.$content.replaceChildren(...todoGroupNodes);
                 this.$clearButton.removeAttribute('hidden');
+            } else {
+                this.$content.replaceChildren();
+                this.$clearButton.setAttribute('hidden', '');
             }
         } catch(err) {
             console.error(err);
         } finally {
             const count = await this.count;
-            this.$itemsCount.textContent = count;
+            this.$itemsCount.textContent = String(count);
             if (count === 0) {
-                this.$content.innerHTML = '';
+                this.$content.replaceChildren();
+                this.$clearButton.setAttribute('hidden', '');
             }
         }
     }
@@ -75,8 +88,15 @@ customElements.define('todo-list', class extends HTMLElement {
     async _handleSubmit(e) {
         e.preventDefault();
         const formData = new FormData(this.$form);
+        const text = formData.get('todo')?.toString().trim();
+
+        if (!text) {
+            this.$mainInput.value = '';
+            return;
+        }
+
         const todo = {
-            todo: formData.get('todo'),
+            todo: text,
             done: false,
             created: Date.now()
         }
@@ -84,20 +104,17 @@ customElements.define('todo-list', class extends HTMLElement {
         try {
             const newTodo = await adapter.add(STORE_NAME, todo);
             console.log(newTodo);
-            this._renderContent();
+            this.$mainInput.value = '';
+            await this._renderContent();
         } catch(err) {
             console.error(err);
-        } finally {
-            this.$mainInput.value = null;
         }
     }
 
     async _handleClear(e) {
         try {
             await adapter.clear(STORE_NAME);
-            this._renderContent();
-            this.$clearButton.setAttribute('hidden', '');
-            this.$content.replaceChildren('');
+            await this._renderContent();
         } catch(err) {
             console.error(err);
         }
@@ -118,26 +135,39 @@ customElements.define('todo-list', class extends HTMLElement {
 customElements.define('todo-card', class extends HTMLElement {
     constructor() {
         super();
+        this._onKeyDown = this._handleEnterPress.bind(this);
+        this._onBlur = this._handleEdit.bind(this);
+        this._onComplete = this._handleComplete.bind(this);
+        this._onDelete = this._handleDelete.bind(this);
     }
 
     connectedCallback() {
         this.$todo = this.querySelector('[data-title]');
         this.$completedBtn = this.querySelector('[data-completed]');
         this.$deleteBtn = this.querySelector('[data-delete]');
+        this._initialText = this.text;
 
         this._setListeners();
     }
 
+    disconnectedCallback() {
+        this.$todo?.removeEventListener('keydown', this._onKeyDown);
+        this.$todo?.removeEventListener('blur', this._onBlur);
+        this.$completedBtn?.removeEventListener('click', this._onComplete);
+        this.$deleteBtn?.removeEventListener('click', this._onDelete);
+    }
+
     _setListeners() {
-        this.$todo.addEventListener('keypress', this._handleEnterPress.bind(this));
-        this.$completedBtn.addEventListener('click', this._handleComplete.bind(this));
-        this.$deleteBtn.addEventListener('click', this._handleDelete.bind(this));
+        this.$todo.addEventListener('keydown', this._onKeyDown);
+        this.$todo.addEventListener('blur', this._onBlur);
+        this.$completedBtn.addEventListener('click', this._onComplete);
+        this.$deleteBtn.addEventListener('click', this._onDelete);
     }
 
     async _handleComplete(e) {
         e.preventDefault();
         try {
-            const updatedTodo = await adapter.update(STORE_NAME, {"done": !this.completed}, this.id );
+            const updatedTodo = await adapter.update(STORE_NAME, {"done": !this.completed}, this.todoId);
             console.log(updatedTodo);
             this._sendUpdateEvent();
         } catch(err) {
@@ -145,28 +175,36 @@ customElements.define('todo-card', class extends HTMLElement {
         }
     }
 
-    async _handleEnterPress(e) {
-        if (e.code !== 'Enter') {
+    _handleEnterPress(e) {
+        if (e.key !== 'Enter') {
             return;
         }
 
         e.preventDefault();
-        console.log(this.text);
-        await this._handleEdit();
+        this.$todo.blur();
     }
 
     async _handleEdit() {
+        const trimmedText = this.text.trim();
+
+        if (!trimmedText) {
+            this.$todo.textContent = this._initialText;
+            return;
+        }
+
+        if (trimmedText === this._initialText) {
+            this.$todo.textContent = trimmedText;
+            return;
+        }
+
         try {
             await adapter.update(
                 STORE_NAME,
-                {"todo": this.text},
-                this.id
+                {"todo": trimmedText},
+                this.todoId
             );
-
-            this.dispatchEvent(new CustomEvent('todos:update', {
-                bubbles: true
-            }));
-
+            this._initialText = trimmedText;
+            this.$todo.textContent = trimmedText;
         } catch (err) {
             console.error(err);
         }
@@ -175,7 +213,7 @@ customElements.define('todo-card', class extends HTMLElement {
     async _handleDelete(e) {
         e.preventDefault();
         try {
-            await adapter.delete(STORE_NAME, this.id);
+            await adapter.delete(STORE_NAME, this.todoId);
             this._sendUpdateEvent();
         } catch(err) {
             console.error(err);
@@ -188,8 +226,8 @@ customElements.define('todo-card', class extends HTMLElement {
         }));
     }
 
-    get id() {
-        return +this.getAttribute('id');
+    get todoId() {
+        return Number(this.dataset.id);
     }
 
     get text() {
@@ -202,4 +240,4 @@ customElements.define('todo-card', class extends HTMLElement {
 });
 
 // Date in footer
-document.getElementById('date').textContent = new Date().getFullYear();
+document.getElementById('date').textContent = String(new Date().getFullYear());

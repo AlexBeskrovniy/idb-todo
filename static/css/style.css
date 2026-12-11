@@ -105,9 +105,12 @@ body {
     
                     .todo {
                         font-size: 1.2rem;
+                        min-width: 0;
+                        overflow-wrap: anywhere;
                     }
     
                     .todo-control {
+                        flex-shrink: 0;
                         & button {
                             padding: .5rem;
                             border-radius: 10px;
