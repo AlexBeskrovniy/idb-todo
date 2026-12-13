@@ -12,6 +12,10 @@ server.get('/', (_, res) => {
     res.sendFile(path.join(STATIC_DIR, 'index.html'));
 });
 
+server.get('/about', (_, res) => {
+    res.sendFile(path.join(STATIC_DIR, 'about.html'));
+});
+
 server.listen(PORT, () => {
     console.log(`Server started on \x1b[34mhttp://localhost:${PORT}\x1b[0m`);
 });
